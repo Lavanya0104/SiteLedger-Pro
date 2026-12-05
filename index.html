@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteLedger Pro — Engineer Sector, Dealer & Wage Manager</title>
+
+  <link rel="icon" type="image/png" href="siteledger_pro_512.png" />
+  <link rel="apple-touch-icon" href="siteledger_pro_512.png" />
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0b1120;
+      --bg-card: #131c31;
+      --bg-card-2: #1a2642;
+      --accent-amber: #f59e0b;
+      --accent-gold: #fbbf24;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-cyan: #06b6d4;
+      --accent-violet: #8b5cf6;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: linear-gradient(160deg, #070c18 0%, #0f172a 55%, #161b33 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .brand h1 { font-size: 1.02rem; font-weight: 700; letter-spacing: 0.2px; }
+    .brand p { font-size: 0.75rem; color: var(--text-muted); }
+
+    .net-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+    .net-online { background: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+    .net-offline { background: rgba(244, 63, 94, 0.14); color: #fb7185; border-color: rgba(244, 63, 94, 0.35); }
+
+    .container { max-width: 980px; margin: 0 auto; padding: 18px 16px; }
+
+    .banner {
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(139, 92, 246, 0.12));
+    }
+
+    .banner strong { display: block; font-size: 0.92rem; color: var(--accent-gold); margin-bottom: 3px; }
+    .banner span { font-size: 0.82rem; color: #e2e8f0; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-box::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: var(--strip, var(--accent-amber));
+    }
+
+    .stat-label { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px; }
+    .stat-val { font-size: 1.2rem; font-weight: 800; }
+    .stat-sub { font-size: 0.73rem; color: var(--text-muted); margin-top: 4px; }
+
+    .sector-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .sector-pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    label { display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 5px; }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #0b1222;
+      color: var(--text-main);
+      font-size: 0.9rem;
+    }
+
+    input:focus, select:focus { outline: none; border-color: var(--accent-amber); }
+
+    .btn {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-amber { background: linear-gradient(135deg, var(--accent-amber), #d97706); color: #090d16; }
+    .btn-emerald { background: linear-gradient(135deg, var(--accent-emerald), #059669); color: #052e16; }
+    .btn-cyan { background: linear-gradient(135deg, var(--accent-cyan), #0284c7); color: #062133; }
+    .btn-violet { background: linear-gradient(135deg, var(--accent-violet), #6d28d9); color: #f5f3ff; }
+    .btn-rose { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .btn-ghost { background: rgba(255, 255, 255, 0.06); color: var(--text-main); border: 1px solid var(--border); }
+
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 10px 9px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .b-in { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .b-out { background: rgba(244, 63, 94, 0.16); color: #fb7185; }
+    .b-wage { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; }
+    .b-due { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .b-paid { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+
+    .preview-box {
+      background: #0b1222;
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      background: rgba(11, 17, 32, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .nav-btn.active { color: var(--accent-gold); background: rgba(245, 158, 11, 0.12); }
+
+    .login-shell {
+      max-width: 420px;
+      margin: 48px auto;
+      padding: 24px;
+      border-radius: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 14px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .hidden { display: none !important; }
+    .mt-2 { margin-top: 10px; }
+    .mt-3 { margin-top: 14px; }
+    .flex-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="login-shell">
+    <div class="brand" style="margin-bottom: 18px;">
+      <div class="brand-badge"><img src="siteledger_pro_512.png" alt="SiteLedger Pro" /></div>
+      <div>
+        <h1>SiteLedger Pro</h1>
+        <p>Engineer Sector, Dealer & Wage Control</p>
+      </div>
+    </div>
+
+    <form id="loginForm">
+      <div class="mt-2">
+        <label for="loginUser">Username</label>
+        <input id="loginUser" type="text" placeholder="Enter username" required />
+      </div>
+      <div class="mt-3">
+        <label for="loginPass">Password</label>
+        <input id="loginPass" type="password" placeholder="Enter password" required />
+      </div>
+      <button type="submit" class="btn btn-amber mt-3" style="width: 100%;">Sign In to Workspace</button>
+    </form>
+    <p class="stat-sub mt-3">Initial login: <strong>engineer</strong> / <strong>1234</strong> (change anytime in Settings).</p>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge"><img src="siteledger_pro_512.png" alt="SiteLedger Pro" /></div>
+        <div>
+          <h1 id="headerFirm">SiteLedger Pro</h1>
+          <p id="headerEng">Engineer</p>
+        </div>
+      </div>
+      <div id="netStatus" class="net-pill net-online">● Online</div>
+    </header>
+
+    <main class="container">
+      <!-- First-time Notification Permission Banner -->
+      <div id="notifPermBanner" class="banner hidden">
+        <div>
+          <strong>Enable Backup Notifications?</strong>
+          <span>Allow alerts so weekly or monthly backup reminders notify you automatically. Choose "Don't Allow" to see reminders only inside the app.</span>
+        </div>
+        <div class="flex-row">
+          <button class="btn btn-emerald" onclick="setNotificationPermission(true)">Allow</button>
+          <button class="btn btn-ghost" onclick="setNotificationPermission(false)">Don't Allow</button>
+        </div>
+      </div>
+
+      <!-- Due Backup Reminder Banner -->
+      <div id="backupDueBanner" class="banner hidden">
+        <div>
+          <strong id="backupDueTitle">Scheduled Backup Ready</strong>
+          <span id="backupDueDesc">Your backup cycle is due. Download a snapshot file now so your records stay safe.</span>
+        </div>
+        <div class="flex-row">
+          <button class="btn btn-amber" onclick="downloadBackupSnapshot()">Download Backup Now</button>
+          <button class="btn btn-ghost" onclick="markBackupDone()">Mark Done</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: SITE-WISE OVERVIEW, DEALERS & LEDGER -->
+      <section id="tab-sites" class="tab-panel">
+        <div class="card">
+          <div class="card-title">
+            <span>Site / House Selection</span>
+            <div class="flex-row">
+              <button class="btn btn-amber" onclick="addNewSitePrompt()">+ Add New Site</button>
+              <button id="deleteSiteBtn" class="btn btn-rose hidden" onclick="deleteCurrentSite()">Delete Site</button>
+            </div>
+          </div>
+          <div id="siteControls" class="form-grid">
+            <div>
+              <label for="siteSelect">Current Site</label>
+              <select id="siteSelect" onchange="onSiteChange()"></select>
+            </div>
+            <div>
+              <label for="contractInput">Homeowner Agreed Value (₹)</label>
+              <input id="contractInput" type="number" min="0" placeholder="0" onchange="updateSiteContract()" />
+            </div>
+          </div>
+          <div id="noSiteMessage" class="empty-state hidden">
+            No site added yet. Click <strong>+ Add New Site</strong> above to start entering your fresh site data.
+          </div>
+        </div>
+
+        <div id="activeSiteWorkspace" class="hidden">
+          <div class="stats-grid" id="siteStats"></div>
+
+          <div class="card">
+            <div class="card-title"><span>Sector-Wise Spend Breakdown</span></div>
+            <div id="sectorBreakdown" class="sector-list"></div>
+          </div>
+
+          <!-- DEALER BILLS & UNPAID BALANCE TRACKER -->
+          <div class="card">
+            <div class="card-title"><span>Dealer Bills & Unpaid Balances (Site-Wise)</span></div>
+            <form id="dealerForm" class="form-grid">
+              <div>
+                <label for="dealerName">Dealer Name</label>
+                <input id="dealerName" type="text" placeholder="Enter dealer name" required />
+              </div>
+              <div>
+                <label for="dealerSector">Sector / Material</label>
+                <select id="dealerSector">
+                  <option value="Steel & Cement Dealer">Steel & Cement Dealer</option>
+                  <option value="Civil & Masonry">Civil & Masonry</option>
+                  <option value="Electrical & Plumbing">Electrical & Plumbing</option>
+                  <option value="Water & Curing">Water & Curing</option>
+                </select>
+              </div>
+              <div>
+                <label for="dealerTotalBill">Total Bill Amount (₹)</label>
+                <input id="dealerTotalBill" type="number" min="1" placeholder="0" required />
+              </div>
+              <div>
+                <label for="dealerPaidNow">Amount Paid Now (₹)</label>
+                <input id="dealerPaidNow" type="number" min="0" value="0" required />
+              </div>
+              <div style="display: flex; align-items: end;">
+                <button type="submit" class="btn btn-violet" style="width: 100%;">+ Add Dealer Bill</button>
+              </div>
+            </form>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Dealer & Sector</th>
+                    <th>Total Bill</th>
+                    <th>Paid</th>
+                    <th>Unpaid Balance</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="dealerBillsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- GENERAL HOMEOWNER / SECTOR / WORKER ENTRY -->
+          <div class="card">
+            <div class="card-title"><span>Record Homeowner Receipt / Sector Spend / Worker Wage</span></div>
+            <form id="entryForm" class="form-grid">
+              <div>
+                <label for="entryType">Entry Type</label>
+                <select id="entryType" onchange="toggleWorkerField()">
+                  <option value="homeowner_in">Received from Homeowner (+)</option>
+                  <option value="sector_spend">Sector / Cash Spend (-)</option>
+                  <option value="worker_wage">Worker Wage Paid (-)</option>
+                </select>
+              </div>
+              <div>
+                <label for="entrySector">Sector</label>
+                <select id="entrySector">
+                  <option value="Homeowner Advance">Homeowner Advance</option>
+                  <option value="Civil & Masonry">Civil & Masonry</option>
+                  <option value="Water & Curing">Water & Curing</option>
+                  <option value="Electrical & Plumbing">Electrical & Plumbing</option>
+                  <option value="Steel & Cement Dealer">Steel & Cement Dealer</option>
+                  <option value="Worker Wages">Worker Wages</option>
+                </select>
+              </div>
+              <div id="workerNameWrap" class="hidden">
+                <label for="entryWorker">Worker Name</label>
+                <input id="entryWorker" type="text" placeholder="Enter worker name" />
+              </div>
+              <div>
+                <label for="entryParty">Homeowner / Party / Note</label>
+                <input id="entryParty" type="text" placeholder="Enter details" required />
+              </div>
+              <div>
+                <label for="entryAmount">Amount (₹)</label>
+                <input id="entryAmount" type="number" min="1" placeholder="0" required />
+              </div>
+              <div style="display: flex; align-items: end;">
+                <button type="submit" class="btn btn-amber" style="width: 100%;">Save Entry</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- SITE TRANSACTIONS WITH DELETE -->
+          <div class="card">
+            <div class="card-title"><span>Site Cash & Ledger Transactions</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Sector / Worker</th>
+                    <th>Details</th>
+                    <th>Amount</th>
+                    <th>Delete</th>
+                  </tr>
+                </thead>
+                <tbody id="siteTxBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: WORKER-WISE VIEW -->
+      <section id="tab-workers" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-title"><span>Worker-Wise Wage Ledger (All Sites)</span></div>
+          <p class="stat-sub" style="margin-bottom: 12px;">Tracks wages recorded per worker across every site.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Worker</th>
+                  <th>Sites Worked</th>
+                  <th>Total Wages Logged</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="workerSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: REPORTS & BACKUP -->
+      <section id="tab-reports" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-title"><span>In-App Preview, PDF & Share</span></div>
+          <div class="flex-row">
+            <button class="btn btn-emerald" onclick="exportHomeownerPDF()">Download Homeowner PDF</button>
+            <button class="btn btn-cyan" onclick="exportWorkerPDF()">Download Worker Report PDF</button>
+            <button class="btn btn-amber" onclick="shareSummaryText()">Share Quick Summary</button>
+            <button class="btn btn-ghost" onclick="exportCSV()">Download CSV</button>
+          </div>
+          <p class="stat-sub mt-2">No external reader app is needed to read the preview below; PDF opens directly in most phone viewers.</p>
+          <div id="statementPreview" class="preview-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Weekly & Monthly Backup Manager</span></div>
+          <div class="form-grid">
+            <div>
+              <label for="backupCycle">Backup Reminder Frequency</label>
+              <select id="backupCycle" onchange="updateBackupCycle()">
+                <option value="weekly">Weekly (Every 7 Days)</option>
+                <option value="monthly">Monthly (Every 30 Days)</option>
+              </select>
+            </div>
+            <div style="display: flex; align-items: end; gap: 8px;">
+              <button class="btn btn-amber" onclick="downloadBackupSnapshot()">Save Backup File Now</button>
+              <label class="btn btn-ghost" style="margin: 0; cursor: pointer;">
+                Restore Backup
+                <input type="file" accept=".json" style="display: none;" onchange="restoreBackupFile(event)" />
+              </label>
+            </div>
+          </div>
+          <p id="lastBackupLabel" class="stat-sub mt-3"></p>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS & PROFILE -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-title"><span>Engineer Profile & Credentials</span></div>
+          <form id="settingsForm" class="form-grid">
+            <div>
+              <label for="setName">Engineer Full Name</label>
+              <input id="setName" type="text" placeholder="Your name" required />
+            </div>
+            <div>
+              <label for="setFirm">Firm / Brand Name</label>
+              <input id="setFirm" type="text" placeholder="Your company/firm name" required />
+            </div>
+            <div>
+              <label for="setUser">Login Username</label>
+              <input id="setUser" type="text" required />
+            </div>
+            <div>
+              <label for="setPass">Login Password</label>
+              <input id="setPass" type="text" required />
+            </div>
+            <div style="display: flex; align-items: end; gap: 10px;">
+              <button type="submit" class="btn btn-emerald">Save Settings</button>
+              <button type="button" class="btn btn-rose" onclick="logoutApp()">Log Out</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="sites" onclick="switchTab('sites', this)">🏗️ Sites</button>
+      <button class="nav-btn" data-tab="workers" onclick="switchTab('workers', this)">👷 Workers</button>
+      <button class="nav-btn" data-tab="reports" onclick="switchTab('reports', this)">📄 Reports</button>
+      <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)">⚙️ Settings</button>
+    </nav>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "siteledger_pro_v5_final";
+
+    const defaultState = {
+      loggedIn: false,
+      notifAsked: false,
+      notifAllowed: false,
+      backupCycle: "weekly",
+      lastBackupAt: Date.now(),
+      profile: {
+        engineerName: "Engineer",
+        firmName: "SiteLedger Pro",
+        username: "engineer",
+        password: "1234"
+      },
+      activeSiteId: null,
+      sites: []
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState,
+          ...parsed,
+          profile: { ...defaultState.profile, ...(parsed.profile || {}) },
+          sites: Array.isArray(parsed.sites)
+            ? parsed.sites.map((s) => ({
+                ...s,
+                dealerBills: s.dealerBills || [],
+                transactions: s.transactions || []
+              }))
+            : []
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmtINR(num) {
+      return "₹" + Number(num || 0).toLocaleString("en-IN");
+    }
+
+    // Auth
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = document.getElementById("loginUser").value.trim();
+      const p = document.getElementById("loginPass").value;
+      if (u === state.profile.username && p === state.profile.password) {
+        state.loggedIn = true;
+        saveState();
+        bootApp();
+      } else {
+        alert("Invalid username or password.");
+      }
+    });
+
+    function logoutApp() {
+      state.loggedIn = false;
+      saveState();
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+
+    function bootApp() {
+      if (!state.loggedIn) return;
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      syncNetworkBadge();
+      syncNotificationUI();
+      populateSettingsForm();
+      renderAll();
+    }
+
+    function syncNetworkBadge() {
+      const el = document.getElementById("netStatus");
+      if (navigator.onLine) {
+        el.className = "net-pill net-online";
+        el.textContent = "● Online";
+      } else {
+        el.className = "net-pill net-offline";
+        el.textContent = "● Offline (Saved Locally)";
+      }
+    }
+    window.addEventListener("online", syncNetworkBadge);
+    window.addEventListener("offline", syncNetworkBadge);
+
+    function syncNotificationUI() {
+      const permBanner = document.getElementById("notifPermBanner");
+      const dueBanner = document.getElementById("backupDueBanner");
+
+      if (!state.notifAsked) permBanner.classList.remove("hidden");
+      else permBanner.classList.add("hidden");
+
+      const daysSince = (Date.now() - state.lastBackupAt) / (1000 * 60 * 60 * 24);
+      const threshold = state.backupCycle === "monthly" ? 30 : 7;
+      if (daysSince >= threshold) {
+        document.getElementById("backupDueTitle").textContent =
+          `${state.backupCycle === "monthly" ? "Monthly" : "Weekly"} Backup Reminder Due`;
+        document.getElementById("backupDueDesc").textContent = state.notifAllowed
+          ? "Notifications are enabled. Save your backup snapshot now to keep a fresh copy."
+          : "Notifications are off, so this reminder appears inside your app. Save your backup snapshot now.";
+        dueBanner.classList.remove("hidden");
+      } else {
+        dueBanner.classList.add("hidden");
+      }
+    }
+
+    async function setNotificationPermission(allow) {
+      state.notifAsked = true;
+      if (allow && "Notification" in window) {
+        const res = await Notification.requestPermission();
+        state.notifAllowed = res === "granted";
+        if (state.notifAllowed) {
+          new Notification("SiteLedger Pro Backup Alerts Enabled", {
+            body: `You will receive ${state.backupCycle} backup reminders.`
+          });
+        }
+      } else {
+        state.notifAllowed = false;
+      }
+      saveState();
+      syncNotificationUI();
+    }
+
+    function updateBackupCycle() {
+      state.backupCycle = document.getElementById("backupCycle").value;
+      saveState();
+      syncNotificationUI();
+    }
+
+    function markBackupDone() {
+      state.lastBackupAt = Date.now();
+      saveState();
+      syncNotificationUI();
+    }
+
+    function downloadBackupSnapshot() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `siteledger_${state.backupCycle}_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      markBackupDone();
+    }
+
+    function restoreBackupFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.sites)) {
+            state = { ...defaultState, ...parsed, loggedIn: true };
+            saveState();
+            populateSettingsForm();
+            renderAll();
+            alert("Backup restored successfully!");
+          } else {
+            alert("Invalid backup file.");
+          }
+        } catch {
+          alert("Could not read backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Sites & Delete Options
+    function getActiveSite() {
+      if (!state.sites.length) return null;
+      return state.sites.find((s) => s.id === state.activeSiteId) || state.sites[0];
+    }
+
+    function onSiteChange() {
+      state.activeSiteId = document.getElementById("siteSelect").value;
+      saveState();
+      renderAll();
+    }
+
+    function addNewSitePrompt() {
+      const name = prompt("Enter new Site / House name:");
+      if (!name || !name.trim()) return;
+      const contract = Number(prompt("Enter homeowner agreed estimate amount (₹):", "0") || 0);
+      const newSite = {
+        id: "site_" + Date.now(),
+        name: name.trim(),
+        contractValue: Math.max(0, contract),
+        dealerBills: [],
+        transactions: []
+      };
+      state.sites.push(newSite);
+      state.activeSiteId = newSite.id;
+      saveState();
+      renderAll();
+    }
+
+    function deleteCurrentSite() {
+      const site = getActiveSite();
+      if (!site) return;
+      if (!confirm(`Delete site "${site.name}" and all its entries?`)) return;
+      state.sites = state.sites.filter((s) => s.id !== site.id);
+      state.activeSiteId = state.sites.length ? state.sites[0].id : null;
+      saveState();
+      renderAll();
+    }
+
+    function deleteTransaction(txId) {
+      const site = getActiveSite();
+      if (!site) return;
+      const tx = site.transactions.find((t) => t.id === txId);
+      if (!tx) return;
+      if (!confirm(`Delete entry "${tx.party}" (${fmtINR(tx.amount)})? Balances will update automatically.`)) return;
+      site.transactions = site.transactions.filter((t) => t.id !== txId);
+      saveState();
+      renderAll();
+    }
+
+    function deleteDealerBill(billId) {
+      const site = getActiveSite();
+      if (!site) return;
+      const bill = site.dealerBills.find((b) => b.id === billId);
+      if (!bill) return;
+      if (!confirm(`Delete dealer bill for "${bill.dealerName}"?`)) return;
+      site.dealerBills = site.dealerBills.filter((b) => b.id !== billId);
+      saveState();
+      renderAll();
+    }
+
+    function updateSiteContract() {
+      const site = getActiveSite();
+      if (!site) return;
+      site.contractValue = Math.max(0, Number(document.getElementById("contractInput").value || 0));
+      saveState();
+      renderAll();
+    }
+
+    document.getElementById("dealerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const site = getActiveSite();
+      if (!site) return alert("Please add a site first.");
+      const dealerName = document.getElementById("dealerName").value.trim();
+      const sector = document.getElementById("dealerSector").value;
+      const totalBill = Number(document.getElementById("dealerTotalBill").value);
+      const paidNow = Number(document.getElementById("dealerPaidNow").value);
+
+      if (!dealerName || totalBill <= 0 || paidNow < 0) return;
+      if (paidNow > totalBill) {
+        alert("Paid amount cannot be greater than total dealer bill.");
+        return;
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      const billId = "d_" + Date.now();
+      site.dealerBills.unshift({
+        id: billId,
+        date: today,
+        dealerName,
+        sector,
+        totalBill,
+        paidAmount: paidNow
+      });
+
+      if (paidNow > 0) {
+        site.transactions.unshift({
+          id: "tx_" + Date.now(),
+          date: today,
+          type: "sector_spend",
+          sector,
+          worker: "",
+          party: `${dealerName} (Dealer Bill Paid)`,
+          amount: paidNow
+        });
+      }
+
+      saveState();
+      e.target.reset();
+      document.getElementById("dealerPaidNow").value = "0";
+      renderAll();
+    });
+
+    function payDealerDue(billId) {
+      const site = getActiveSite();
+      if (!site) return;
+      const bill = site.dealerBills.find((b) => b.id === billId);
+      if (!bill) return;
+      const due = bill.totalBill - bill.paidAmount;
+      if (due <= 0) return;
+
+      const input = prompt(`Unpaid balance for ${bill.dealerName}: ${fmtINR(due)}\nEnter payment amount to record now (₹):`, String(due));
+      if (input === null) return;
+      const payAmt = Number(input);
+      if (!payAmt || payAmt <= 0 || payAmt > due) {
+        alert(`Enter an amount between ₹1 and ${fmtINR(due)}.`);
+        return;
+      }
+
+      bill.paidAmount += payAmt;
+      site.transactions.unshift({
+        id: "tx_" + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: "sector_spend",
+        sector: bill.sector,
+        worker: "",
+        party: `${bill.dealerName} (Due Settlement)`,
+        amount: payAmt
+      });
+
+      saveState();
+      renderAll();
+    }
+
+    function toggleWorkerField() {
+      const type = document.getElementById("entryType").value;
+      const wrap = document.getElementById("workerNameWrap");
+      if (type === "worker_wage") {
+        wrap.classList.remove("hidden");
+        document.getElementById("entrySector").value = "Worker Wages";
+      } else {
+        wrap.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("entryForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const site = getActiveSite();
+      if (!site) return alert("Please add a site first.");
+      const type = document.getElementById("entryType").value;
+      const sector = document.getElementById("entrySector").value;
+      const worker = document.getElementById("entryWorker").value.trim();
+      const party = document.getElementById("entryParty").value.trim();
+      const amount = Number(document.getElementById("entryAmount").value);
+
+      if (!amount || amount <= 0) return;
+      if (type === "worker_wage" && !worker) {
+        alert("Please enter the worker name.");
+        return;
+      }
+
+      site.transactions.unshift({
+        id: "tx_" + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type,
+        sector: type === "worker_wage" ? "Worker Wages" : sector,
+        worker: type === "worker_wage" ? worker : "",
+        party,
+        amount
+      });
+
+      saveState();
+      e.target.reset();
+      toggleWorkerField();
+      renderAll();
+    });
+
+    function populateSettingsForm() {
+      document.getElementById("headerFirm").textContent = state.profile.firmName;
+      document.getElementById("headerEng").textContent = `Engineer: ${state.profile.engineerName}`;
+      document.getElementById("setName").value = state.profile.engineerName;
+      document.getElementById("setFirm").value = state.profile.firmName;
+      document.getElementById("setUser").value = state.profile.username;
+      document.getElementById("setPass").value = state.profile.password;
+      document.getElementById("backupCycle").value = state.backupCycle;
+      document.getElementById("lastBackupLabel").textContent =
+        `Last recorded backup: ${new Date(state.lastBackupAt).toLocaleString()} • Cycle: ${state.backupCycle.toUpperCase()}`;
+    }
+
+    document.getElementById("settingsForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.profile.engineerName = document.getElementById("setName").value.trim();
+      state.profile.firmName = document.getElementById("setFirm").value.trim();
+      state.profile.username = document.getElementById("setUser").value.trim();
+      state.profile.password = document.getElementById("setPass").value;
+      saveState();
+      populateSettingsForm();
+      alert("Profile & login settings updated!");
+    });
+
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+      document.getElementById("tab-" + tabName).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      renderAll();
+    }
+
+    function buildSummaryText() {
+      const site = getActiveSite();
+      if (!site) return "No active site selected yet.";
+      const received = site.transactions.filter((t) => t.type === "homeowner_in").reduce((a, b) => a + b.amount, 0);
+      const spent = site.transactions.filter((t) => t.type !== "homeowner_in").reduce((a, b) => a + b.amount, 0);
+      const homeownerBalanceDue = Math.max(0, site.contractValue - received);
+      const remainingCash = received - spent;
+      const unpaidDealerDue = site.dealerBills.reduce((a, b) => a + Math.max(0, b.totalBill - b.paidAmount), 0);
+
+      const sectorTotals = {};
+      site.transactions.filter((t) => t.type !== "homeowner_in").forEach((t) => {
+        sectorTotals[t.sector] = (sectorTotals[t.sector] || 0) + t.amount;
+      });
+      const sectorLines = Object.entries(sectorTotals).map(([k, v]) => `• ${k}: ${fmtINR(v)}`).join("\n") || "• None yet";
+
+      return [
+        `${state.profile.firmName} — Statement (${site.name})`,
+        `Engineer: ${state.profile.engineerName}`,
+        `Agreed Value: ${fmtINR(site.contractValue)}`,
+        `Received from Homeowner: ${fmtINR(received)}`,
+        `Homeowner Balance Due: ${fmtINR(homeownerBalanceDue)}`,
+        `Total Spent: ${fmtINR(spent)} | Remaining Cash: ${fmtINR(remainingCash)}`,
+        `Unpaid Dealer Balance: ${fmtINR(unpaidDealerDue)}`,
+        `Sector Breakdown:\n${sectorLines}`
+      ].join("\n");
+    }
+
+    function renderAll() {
+      const site = getActiveSite();
+      const siteControls = document.getElementById("siteControls");
+      const noSiteMessage = document.getElementById("noSiteMessage");
+      const workspace = document.getElementById("activeSiteWorkspace");
+      const deleteSiteBtn = document.getElementById("deleteSiteBtn");
+
+      if (!site) {
+        siteControls.classList.add("hidden");
+        noSiteMessage.classList.remove("hidden");
+        workspace.classList.add("hidden");
+        deleteSiteBtn.classList.add("hidden");
+      } else {
+        siteControls.classList.remove("hidden");
+        noSiteMessage.classList.add("hidden");
+        workspace.classList.remove("hidden");
+        deleteSiteBtn.classList.remove("hidden");
+
+        state.activeSiteId = site.id;
+        const select = document.getElementById("siteSelect");
+        select.innerHTML = state.sites
+          .map((s) => `<option value="${s.id}" ${s.id === site.id ? "selected" : ""}>${s.name}</option>`)
+          .join("");
+        document.getElementById("contractInput").value = site.contractValue;
+
+        const received = site.transactions.filter((t) => t.type === "homeowner_in").reduce((a, b) => a + b.amount, 0);
+        const spent = site.transactions.filter((t) => t.type !== "homeowner_in").reduce((a, b) => a + b.amount, 0);
+        const homeownerBalanceDue = Math.max(0, site.contractValue - received);
+        const remainingCash = received - spent;
+
+        const totalDealerBills = site.dealerBills.reduce((a, b) => a + b.totalBill, 0);
+        const paidDealerBills = site.dealerBills.reduce((a, b) => a + b.paidAmount, 0);
+        const unpaidDealerDue = Math.max(0, totalDealerBills - paidDealerBills);
+
+        document.getElementById("siteStats").innerHTML = `
+          <div class="stat-box" style="--strip: var(--accent-emerald);">
+            <div class="stat-label">Received from Homeowner</div>
+            <div class="stat-val" style="color: #34d399;">${fmtINR(received)}</div>
+            <div class="stat-sub">Owner Balance Due: ${fmtINR(homeownerBalanceDue)}</div>
+          </div>
+          <div class="stat-box" style="--strip: var(--accent-rose);">
+            <div class="stat-label">Total Cash Spent</div>
+            <div class="stat-val" style="color: #fb7185;">${fmtINR(spent)}</div>
+            <div class="stat-sub">Remaining Cash: ${fmtINR(remainingCash)}</div>
+          </div>
+          <div class="stat-box" style="--strip: var(--accent-violet);">
+            <div class="stat-label">Dealer Bills & Paid</div>
+            <div class="stat-val" style="color: #c4b5fd;">${fmtINR(totalDealerBills)}</div>
+            <div class="stat-sub">Paid: ${fmtINR(paidDealerBills)}</div>
+          </div>
+          <div class="stat-box" style="--strip: var(--accent-amber);">
+            <div class="stat-label">Unpaid Dealer Balance</div>
+            <div class="stat-val" style="color: var(--accent-gold);">${fmtINR(unpaidDealerDue)}</div>
+            <div class="stat-sub">Still payable to dealers</div>
+          </div>
+        `;
+
+        document.getElementById("dealerBillsBody").innerHTML = site.dealerBills.length
+          ? site.dealerBills
+              .map((b) => {
+                const due = Math.max(0, b.totalBill - b.paidAmount);
+                return `<tr>
+                  <td>${b.date}</td>
+                  <td><strong>${b.dealerName}</strong><br><span class="stat-sub">${b.sector}</span></td>
+                  <td>${fmtINR(b.totalBill)}</td>
+                  <td>${fmtINR(b.paidAmount)}</td>
+                  <td>
+                    ${due > 0
+                      ? `<span class="badge b-due">Due: ${fmtINR(due)}</span>`
+                      : `<span class="badge b-paid">Settled</span>`}
+                  </td>
+                  <td class="flex-row">
+                    ${due > 0 ? `<button class="btn btn-amber" onclick="payDealerDue('${b.id}')">Pay Due</button>` : ""}
+                    <button class="btn btn-rose" onclick="deleteDealerBill('${b.id}')">Delete</button>
+                  </td>
+                </tr>`;
+              })
+              .join("")
+          : `<tr><td colspan="6" class="stat-sub">No dealer bills added yet.</td></tr>`;
+
+        const sectorTotals = {};
+        site.transactions
+          .filter((t) => t.type !== "homeowner_in")
+          .forEach((t) => {
+            sectorTotals[t.sector] = (sectorTotals[t.sector] || 0) + t.amount;
+          });
+
+        const entries = Object.entries(sectorTotals);
+        document.getElementById("sectorBreakdown").innerHTML = entries.length
+          ? entries.map(([sec, amt]) => `<div class="sector-pill">${sec}: <strong>${fmtINR(amt)}</strong></div>`).join("")
+          : `<span class="stat-sub">No sector expenses recorded yet.</span>`;
+
+        document.getElementById("siteTxBody").innerHTML = site.transactions.length
+          ? site.transactions
+              .map((t) => {
+                const badge =
+                  t.type === "homeowner_in"
+                    ? `<span class="badge b-in">Received</span>`
+                    : t.type === "worker_wage"
+                    ? `<span class="badge b-wage">Wage</span>`
+                    : `<span class="badge b-out">Spend</span>`;
+                const sub = t.type === "worker_wage" ? `${t.worker} (${t.sector})` : t.sector;
+                const sign = t.type === "homeowner_in" ? "+" : "-";
+                return `<tr>
+                  <td>${t.date}</td>
+                  <td>${badge}</td>
+                  <td>${sub}</td>
+                  <td>${t.party}</td>
+                  <td><strong>${sign}${fmtINR(t.amount)}</strong></td>
+                  <td><button class="btn btn-rose" onclick="deleteTransaction('${t.id}')">Delete</button></td>
+                </tr>`;
+              })
+              .join("")
+          : `<tr><td colspan="6" class="stat-sub">No transactions recorded yet.</td></tr>`;
+      }
+
+      // Worker-Wise Summary
+      const workerMap = {};
+      state.sites.forEach((s) => {
+        s.transactions
+          .filter((t) => t.type === "worker_wage" && t.worker)
+          .forEach((t) => {
+            if (!workerMap[t.worker]) workerMap[t.worker] = { total: 0, sites: new Set() };
+            workerMap[t.worker].total += t.amount;
+            workerMap[t.worker].sites.add(s.name);
+          });
+      });
+
+      const workerRows = Object.entries(workerMap);
+      document.getElementById("workerSummaryBody").innerHTML = workerRows.length
+        ? workerRows
+            .map(
+              ([name, info]) => `<tr>
+                <td><strong>${name}</strong></td>
+                <td>${Array.from(info.sites).join(", ")}</td>
+                <td>${fmtINR(info.total)}</td>
+                <td><button class="btn btn-ghost" onclick="exportWorkerPDF('${name.replace(/'/g, "\\'")}')">PDF</button></td>
+              </tr>`
+            )
+            .join("")
+        : `<tr><td colspan="4" class="stat-sub">No worker wage entries recorded yet.</td></tr>`;
+
+      document.getElementById("statementPreview").textContent = buildSummaryText();
+      populateSettingsForm();
+    }
+
+    async function shareSummaryText() {
+      const text = buildSummaryText();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Site Statement", text });
+          return;
+        } catch {
+          // Fallback to PDF download
+        }
+      }
+      exportHomeownerPDF();
+    }
+
+    function exportHomeownerPDF() {
+      const site = getActiveSite();
+      if (!site) return alert("Add a site and enter data first.");
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const received = site.transactions.filter((t) => t.type === "homeowner_in").reduce((a, b) => a + b.amount, 0);
+      const spent = site.transactions.filter((t) => t.type !== "homeowner_in").reduce((a, b) => a + b.amount, 0);
+      const balanceDue = Math.max(0, site.contractValue - received);
+      const remaining = received - spent;
+      const unpaidDealerDue = site.dealerBills.reduce((a, b) => a + Math.max(0, b.totalBill - b.paidAmount), 0);
+
+      doc.setFontSize(15);
+      doc.text(`${state.profile.firmName} — Homeowner Statement`, 14, 18);
+      doc.setFontSize(10);
+      doc.text(`Site: ${site.name} | Engineer: ${state.profile.engineerName}`, 14, 26);
+      doc.text(`Agreed Value: ${fmtINR(site.contractValue)} | Received: ${fmtINR(received)} | Owner Balance Due: ${fmtINR(balanceDue)}`, 14, 33);
+      doc.text(`Cash Utilized: ${fmtINR(spent)} | Remaining Cash: ${fmtINR(remaining)} | Unpaid Dealer Dues: ${fmtINR(unpaidDealerDue)}`, 14, 40);
+
+      doc.autoTable({
+        startY: 48,
+        head: [["Date", "Sector", "Details", "Amount"]],
+        body: site.transactions.length
+          ? site.transactions.map((t) => [
+              t.date,
+              t.sector,
+              t.party,
+              (t.type === "homeowner_in" ? "+" : "-") + fmtINR(t.amount)
+            ])
+          : [["-", "No entries", "-", fmtINR(0)]]
+      });
+
+      doc.save(`${site.name.replace(/\s+/g, "_")}_Homeowner_Statement.pdf`);
+    }
+
+    function exportWorkerPDF(filterWorker = null) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(15);
+      doc.text(`${state.profile.firmName} — Worker Wage Report`, 14, 18);
+      doc.setFontSize(10);
+      doc.text(`Prepared by: ${state.profile.engineerName}${filterWorker ? " | Worker: " + filterWorker : ""}`, 14, 26);
+
+      const rows = [];
+      state.sites.forEach((s) => {
+        s.transactions
+          .filter((t) => t.type === "worker_wage" && (!filterWorker || t.worker === filterWorker))
+          .forEach((t) => rows.push([t.date, t.worker, s.name, t.party, fmtINR(t.amount)]));
+      });
+
+      doc.autoTable({
+        startY: 34,
+        head: [["Date", "Worker", "Site", "Note", "Wage Amount"]],
+        body: rows.length ? rows : [["-", "No wage entries", "-", "-", fmtINR(0)]]
+      });
+
+      doc.save(`Worker_Wage_Report${filterWorker ? "_" + filterWorker.replace(/\s+/g, "_") : ""}.pdf`);
+    }
+
+    function exportCSV() {
+      const site = getActiveSite();
+      if (!site) return alert("Add a site and enter data first.");
+      const lines = [["Record Kind", "Date", "Site", "Dealer/Worker/Sector", "Total/Note", "Paid/Amount", "Unpaid Balance"]];
+      site.dealerBills.forEach((b) => {
+        lines.push(["Dealer Bill", b.date, site.name, `${b.dealerName} (${b.sector})`, b.totalBill, b.paidAmount, Math.max(0, b.totalBill - b.paidAmount)]);
+      });
+      site.transactions.forEach((t) => {
+        lines.push(["Ledger Entry", t.date, site.name, t.worker || t.sector, t.party, (t.type === "homeowner_in" ? "" : "-") + t.amount, ""]);
+      });
+      const csv = lines.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${site.name.replace(/\s+/g, "_")}_ledger_and_dealers.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    if (state.loggedIn) bootApp();
+  </script>
+</body>
+</html>
