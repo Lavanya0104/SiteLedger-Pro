@@ -170,6 +170,14 @@
       gap: 12px;
     }
 
+    .new-site-box {
+      background: var(--bg-card-2);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
     label { display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 5px; }
 
     input, select {
@@ -353,22 +361,41 @@
           <div class="card-title">
             <span>Site / House Selection</span>
             <div class="flex-row">
-              <button class="btn btn-amber" onclick="addNewSitePrompt()">+ Add New Site</button>
+              <button class="btn btn-amber" onclick="openNewSiteBox()">+ Add New Site</button>
               <button id="deleteSiteBtn" class="btn btn-rose hidden" onclick="deleteCurrentSite()">Delete Site</button>
             </div>
           </div>
+
+          <!-- Clean Data Entry Box for Adding a New Site -->
+          <div id="newSiteBox" class="new-site-box hidden">
+            <div class="form-grid">
+              <div>
+                <label for="newSiteName">Enter Site / House Name</label>
+                <input id="newSiteName" type="text" autocomplete="off" placeholder="Example: Plot 12 House" />
+              </div>
+              <div>
+                <label for="newSiteContract">Enter Homeowner Agreed Value (Rs.)</label>
+                <input id="newSiteContract" type="number" min="0" autocomplete="off" placeholder="0" />
+              </div>
+              <div style="display: flex; align-items: end; gap: 8px;">
+                <button type="button" class="btn btn-emerald" onclick="saveNewSite()">Create Site</button>
+                <button type="button" class="btn btn-ghost" onclick="closeNewSiteBox()">Cancel</button>
+              </div>
+            </div>
+          </div>
+
           <div id="siteControls" class="form-grid">
             <div>
               <label for="siteSelect">Current Site</label>
               <select id="siteSelect" onchange="onSiteChange()"></select>
             </div>
             <div>
-              <label for="contractInput">Homeowner Agreed Value (₹)</label>
+              <label for="contractInput">Homeowner Agreed Value (Rs.)</label>
               <input id="contractInput" type="number" min="0" placeholder="0" onchange="updateSiteContract()" />
             </div>
           </div>
           <div id="noSiteMessage" class="empty-state hidden">
-            No site added yet. Click <strong>+ Add New Site</strong> above to start entering your fresh site data.
+            No site added yet. Click <strong>+ Add New Site</strong> above to enter Site Name and Agreed Value.
           </div>
         </div>
 
@@ -398,11 +425,11 @@
                 </select>
               </div>
               <div>
-                <label for="dealerTotalBill">Total Bill Amount (₹)</label>
+                <label for="dealerTotalBill">Total Bill Amount (Rs.)</label>
                 <input id="dealerTotalBill" type="number" min="1" placeholder="0" required />
               </div>
               <div>
-                <label for="dealerPaidNow">Amount Paid Now (₹)</label>
+                <label for="dealerPaidNow">Amount Paid Now (Rs.)</label>
                 <input id="dealerPaidNow" type="number" min="0" value="0" required />
               </div>
               <div style="display: flex; align-items: end;">
@@ -459,7 +486,7 @@
                 <input id="entryParty" type="text" placeholder="Enter details" required />
               </div>
               <div>
-                <label for="entryAmount">Amount (₹)</label>
+                <label for="entryAmount">Amount (Rs.)</label>
                 <input id="entryAmount" type="number" min="1" placeholder="0" required />
               </div>
               <div style="display: flex; align-items: end;">
@@ -519,7 +546,7 @@
             <button class="btn btn-emerald" onclick="exportHomeownerPDF()">Download Homeowner PDF</button>
             <button class="btn btn-cyan" onclick="exportWorkerPDF()">Download Worker Report PDF</button>
             <button class="btn btn-amber" onclick="shareSummaryText()">Share Quick Summary</button>
-            <button class="btn btn-ghost" onclick="exportCSV()">Download CSV</button>
+            <button type="button" class="btn btn-ghost" onclick="exportCSV()">Download CSV</button>
           </div>
           <p class="stat-sub mt-2">No external reader app is needed to read the preview below; PDF opens directly in most phone viewers.</p>
           <div id="statementPreview" class="preview-box"></div>
@@ -536,7 +563,7 @@
               </select>
             </div>
             <div style="display: flex; align-items: end; gap: 8px;">
-              <button class="btn btn-amber" onclick="downloadBackupSnapshot()">Save Backup File Now</button>
+              <button type="button" class="btn btn-amber" onclick="downloadBackupSnapshot()">Save Backup File Now</button>
               <label class="btn btn-ghost" style="margin: 0; cursor: pointer;">
                 Restore Backup
                 <input type="file" accept=".json" style="display: none;" onchange="restoreBackupFile(event)" />
@@ -636,6 +663,38 @@
       return "₹" + Number(num || 0).toLocaleString("en-IN");
     }
 
+    function fmtCSVAmount(num) {
+      return "Rs. " + Number(num || 0).toLocaleString("en-IN");
+    }
+
+    function safeFileName(text, fallback = "report") {
+      const cleaned = String(text || fallback).replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
+      return cleaned || fallback;
+    }
+
+    function triggerDownload(content, filename, mimeType) {
+      try {
+        const blob = new Blob([content], { type: mimeType });
+        if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === "function") {
+          window.navigator.msSaveOrOpenBlob(blob, filename);
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.style.display = "none";
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          if (a.parentNode) a.parentNode.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 1200);
+      } catch (err) {
+        alert("Download could not start in this browser: " + err.message);
+      }
+    }
+
     // Auth
     document.getElementById("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -731,13 +790,8 @@
     }
 
     function downloadBackupSnapshot() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `siteledger_${state.backupCycle}_backup_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const filename = `siteledger_${state.backupCycle}_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      triggerDownload(JSON.stringify(state, null, 2), filename, "application/json");
       markBackupDone();
     }
 
@@ -776,20 +830,43 @@
       renderAll();
     }
 
-    function addNewSitePrompt() {
-      const name = prompt("Enter new Site / House name:");
-      if (!name || !name.trim()) return;
-      const contract = Number(prompt("Enter homeowner agreed estimate amount (₹):", "0") || 0);
+    function openNewSiteBox() {
+      const box = document.getElementById("newSiteBox");
+      const nameInput = document.getElementById("newSiteName");
+      const contractInput = document.getElementById("newSiteContract");
+      nameInput.value = "";
+      contractInput.value = "";
+      box.classList.remove("hidden");
+      setTimeout(() => nameInput.focus(), 50);
+    }
+
+    function closeNewSiteBox() {
+      document.getElementById("newSiteBox").classList.add("hidden");
+      document.getElementById("newSiteName").value = "";
+      document.getElementById("newSiteContract").value = "";
+    }
+
+    function saveNewSite() {
+      const nameInput = document.getElementById("newSiteName");
+      const contractInput = document.getElementById("newSiteContract");
+      const name = nameInput.value.trim();
+      if (!name) {
+        alert("Please enter the Site / House name.");
+        nameInput.focus();
+        return;
+      }
+      const contract = Math.max(0, Number(contractInput.value || 0));
       const newSite = {
         id: "site_" + Date.now(),
-        name: name.trim(),
-        contractValue: Math.max(0, contract),
+        name,
+        contractValue: contract,
         dealerBills: [],
         transactions: []
       };
       state.sites.push(newSite);
       state.activeSiteId = newSite.id;
       saveState();
+      closeNewSiteBox();
       renderAll();
     }
 
@@ -885,11 +962,11 @@
       const due = bill.totalBill - bill.paidAmount;
       if (due <= 0) return;
 
-      const input = prompt(`Unpaid balance for ${bill.dealerName}: ${fmtINR(due)}\nEnter payment amount to record now (₹):`, String(due));
+      const input = prompt(`Unpaid balance for ${bill.dealerName}: ${fmtINR(due)}\nEnter payment amount to record now (Rs.):`, String(due));
       if (input === null) return;
       const payAmt = Number(input);
       if (!payAmt || payAmt <= 0 || payAmt > due) {
-        alert(`Enter an amount between ₹1 and ${fmtINR(due)}.`);
+        alert(`Enter an amount between Rs. 1 and ${fmtCSVAmount(due)}.`);
         return;
       }
 
@@ -1183,8 +1260,8 @@
       doc.text(`${state.profile.firmName} — Homeowner Statement`, 14, 18);
       doc.setFontSize(10);
       doc.text(`Site: ${site.name} | Engineer: ${state.profile.engineerName}`, 14, 26);
-      doc.text(`Agreed Value: ${fmtINR(site.contractValue)} | Received: ${fmtINR(received)} | Owner Balance Due: ${fmtINR(balanceDue)}`, 14, 33);
-      doc.text(`Cash Utilized: ${fmtINR(spent)} | Remaining Cash: ${fmtINR(remaining)} | Unpaid Dealer Dues: ${fmtINR(unpaidDealerDue)}`, 14, 40);
+      doc.text(`Agreed Value: ${fmtCSVAmount(site.contractValue)} | Received: ${fmtCSVAmount(received)} | Owner Balance Due: ${fmtCSVAmount(balanceDue)}`, 14, 33);
+      doc.text(`Cash Utilized: ${fmtCSVAmount(spent)} | Remaining Cash: ${fmtCSVAmount(remaining)} | Unpaid Dealer Dues: ${fmtCSVAmount(unpaidDealerDue)}`, 14, 40);
 
       doc.autoTable({
         startY: 48,
@@ -1194,12 +1271,12 @@
               t.date,
               t.sector,
               t.party,
-              (t.type === "homeowner_in" ? "+" : "-") + fmtINR(t.amount)
+              (t.type === "homeowner_in" ? "+ " : "- ") + fmtCSVAmount(t.amount)
             ])
-          : [["-", "No entries", "-", fmtINR(0)]]
+          : [["-", "No entries", "-", fmtCSVAmount(0)]]
       });
 
-      doc.save(`${site.name.replace(/\s+/g, "_")}_Homeowner_Statement.pdf`);
+      doc.save(`${safeFileName(site.name, "Site")}_Homeowner_Statement.pdf`);
     }
 
     function exportWorkerPDF(filterWorker = null) {
@@ -1214,16 +1291,16 @@
       state.sites.forEach((s) => {
         s.transactions
           .filter((t) => t.type === "worker_wage" && (!filterWorker || t.worker === filterWorker))
-          .forEach((t) => rows.push([t.date, t.worker, s.name, t.party, fmtINR(t.amount)]));
+          .forEach((t) => rows.push([t.date, t.worker, s.name, t.party, fmtCSVAmount(t.amount)]));
       });
 
       doc.autoTable({
         startY: 34,
         head: [["Date", "Worker", "Site", "Note", "Wage Amount"]],
-        body: rows.length ? rows : [["-", "No wage entries", "-", "-", fmtINR(0)]]
+        body: rows.length ? rows : [["-", "No wage entries", "-", "-", fmtCSVAmount(0)]]
       });
 
-      doc.save(`Worker_Wage_Report${filterWorker ? "_" + filterWorker.replace(/\s+/g, "_") : ""}.pdf`);
+      doc.save(`Worker_Wage_Report${filterWorker ? "_" + safeFileName(filterWorker, "Worker") : ""}.pdf`);
     }
 
     function exportCSV() {
@@ -1231,19 +1308,24 @@
       if (!site) return alert("Add a site and enter data first.");
       const lines = [["Record Kind", "Date", "Site", "Dealer/Worker/Sector", "Total/Note", "Paid/Amount", "Unpaid Balance"]];
       site.dealerBills.forEach((b) => {
-        lines.push(["Dealer Bill", b.date, site.name, `${b.dealerName} (${b.sector})`, b.totalBill, b.paidAmount, Math.max(0, b.totalBill - b.paidAmount)]);
+        const due = Math.max(0, b.totalBill - b.paidAmount);
+        lines.push([
+          "Dealer Bill",
+          b.date,
+          site.name,
+          `${b.dealerName} (${b.sector})`,
+          fmtCSVAmount(b.totalBill),
+          fmtCSVAmount(b.paidAmount),
+          fmtCSVAmount(due)
+        ]);
       });
       site.transactions.forEach((t) => {
-        lines.push(["Ledger Entry", t.date, site.name, t.worker || t.sector, t.party, (t.type === "homeowner_in" ? "" : "-") + t.amount, ""]);
+        const signedAmt = (t.type === "homeowner_in" ? "+ " : "- ") + fmtCSVAmount(t.amount);
+        lines.push(["Ledger Entry", t.date, site.name, t.worker || t.sector, t.party, signedAmt, ""]);
       });
-      const csv = lines.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${site.name.replace(/\s+/g, "_")}_ledger_and_dealers.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const csvBody = lines.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const csvWithBom = "\uFEFF" + csvBody;
+      triggerDownload(csvWithBom, `${safeFileName(site.name, "Site")}_ledger_and_dealers.csv`, "text/csv;charset=utf-8;");
     }
 
     if (state.loggedIn) bootApp();
