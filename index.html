@@ -239,7 +239,7 @@
     .b-due { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
     .b-paid { background: rgba(16, 185, 129, 0.16); color: #34d399; }
 
-    /* Clean Automatic PDF-Style Report Sheet */
+    /* Clean PDF-Style Report Sheet */
     .report-sheet {
       background: #ffffff;
       color: #0f172a;
@@ -651,7 +651,7 @@
           <div class="card-title no-print">
             <span>Site Statement Report</span>
             <div class="flex-row">
-              <button type="button" class="icon-btn btn-emerald" title="Download / Save PDF" onclick="downloadReportPDF()">
+              <button type="button" class="icon-btn btn-emerald" title="Save as PDF" onclick="downloadReportPDF()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                   <polyline points="7 10 12 15 17 10"/>
@@ -659,7 +659,7 @@
                 </svg>
                 <span>Download</span>
               </button>
-              <button type="button" class="icon-btn btn-amber" title="Share Report" onclick="shareReport()">
+              <button type="button" class="icon-btn btn-amber" title="Share PDF" onclick="shareReportPDF()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="18" cy="5" r="3"/>
                   <circle cx="6" cy="12" r="3"/>
@@ -674,7 +674,7 @@
 
           <div id="reportToast" class="status-toast hidden no-print"></div>
 
-          <!-- Automatic Table-Format Report Document -->
+          <!-- Table-Format Report Document -->
           <div id="reportSheet" class="report-sheet"></div>
         </div>
 
@@ -805,23 +805,6 @@
       setTimeout(() => el.classList.add("hidden"), 4500);
     }
 
-    function triggerDataUriDownload(content, filename, mimeType) {
-      try {
-        const dataUri = `data:${mimeType},${encodeURIComponent(content)}`;
-        const a = document.createElement("a");
-        a.style.display = "none";
-        a.href = dataUri;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          if (a.parentNode) a.parentNode.removeChild(a);
-        }, 800);
-      } catch (err) {
-        alert("Download error: " + err.message);
-      }
-    }
-
     // Auth
     document.getElementById("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -917,9 +900,10 @@
     }
 
     function downloadBackupSnapshot() {
-      const filename = `siteledger_${state.backupCycle}_backup_${new Date().toISOString().slice(0, 10)}.json`;
-      triggerDataUriDownload(JSON.stringify(state, null, 2), filename, "application/json;charset=utf-8");
-      markBackupDone();
+      if (typeof window.print === "function") {
+        window.print();
+        markBackupDone();
+      }
     }
 
     function restoreBackupFile(event) {
@@ -1186,33 +1170,6 @@
       renderAll();
     }
 
-    function buildSummaryText() {
-      const site = getActiveSite();
-      if (!site) return "No active site selected yet.";
-      const received = site.transactions.filter((t) => t.type === "homeowner_in").reduce((a, b) => a + b.amount, 0);
-      const spent = site.transactions.filter((t) => t.type !== "homeowner_in").reduce((a, b) => a + b.amount, 0);
-      const homeownerBalanceDue = Math.max(0, site.contractValue - received);
-      const remainingCash = received - spent;
-      const unpaidDealerDue = site.dealerBills.reduce((a, b) => a + Math.max(0, b.totalBill - b.paidAmount), 0);
-
-      const sectorTotals = {};
-      site.transactions.filter((t) => t.type !== "homeowner_in").forEach((t) => {
-        sectorTotals[t.sector] = (sectorTotals[t.sector] || 0) + t.amount;
-      });
-      const sectorLines = Object.entries(sectorTotals).map(([k, v]) => `• ${k}: ${fmtDocAmount(v)}`).join("\n") || "• None yet";
-
-      return [
-        `${state.profile.firmName} — Statement (${site.name})`,
-        `Engineer: ${state.profile.engineerName}`,
-        `Agreed Value: ${fmtDocAmount(site.contractValue)}`,
-        `Received from Homeowner: ${fmtDocAmount(received)}`,
-        `Homeowner Balance Due: ${fmtDocAmount(homeownerBalanceDue)}`,
-        `Total Spent: ${fmtDocAmount(spent)} | Remaining Cash: ${fmtDocAmount(remainingCash)}`,
-        `Unpaid Dealer Balance: ${fmtDocAmount(unpaidDealerDue)}`,
-        `Sector Breakdown:\n${sectorLines}`
-      ].join("\n");
-    }
-
     function renderReportSheet() {
       const sheet = document.getElementById("reportSheet");
       const site = getActiveSite();
@@ -1472,7 +1429,7 @@
                 <td><strong>${name}</strong></td>
                 <td>${Array.from(info.sites).join(", ")}</td>
                 <td>${fmtINR(info.total)}</td>
-                <td><button class="btn btn-ghost" onclick="exportWorkerPDF('${name.replace(/'/g, "\\'")}')">PDF</button></td>
+                <td><button class="btn btn-ghost" onclick="openWorkerReport('${name.replace(/'/g, "\\'")}')">View</button></td>
               </tr>`
             )
             .join("")
@@ -1480,6 +1437,11 @@
 
       renderReportSheet();
       populateSettingsForm();
+    }
+
+    function openWorkerReport() {
+      const reportsNavBtn = document.querySelector('.nav-btn[data-tab="reports"]');
+      switchTab("reports", reportsNavBtn);
     }
 
     function buildJsPDFDoc(site) {
@@ -1514,105 +1476,59 @@
       return doc;
     }
 
-    // Corner Download Icon: Uses Data URI + Native Print/Save-as-PDF (avoids 411 B blob issue)
+    // Corner Download Icon: Uses browser print / Save as PDF
     function downloadReportPDF() {
       const site = getActiveSite();
       if (!site) return alert("Add a site and enter data first.");
 
+      if (typeof window.print === "function") {
+        showReportToast("Opening Save as PDF / Print dialog...");
+        window.print();
+      } else {
+        showReportToast("Print / Save as PDF is not available in this view.");
+      }
+    }
+
+    // Corner Share Icon: Tries sharing only a PDF file; falls back to Save as PDF if unsupported
+    async function shareReportPDF() {
+      const site = getActiveSite();
+      if (!site) return alert("Add a site and enter data first.");
+
       try {
-        const doc = buildJsPDFDoc(site);
-        const dataUri = doc.output("datauristring");
-        const a = document.createElement("a");
-        a.style.display = "none";
-        a.href = dataUri;
-        a.download = `${safeFileName(site.name, "Site")}_Statement.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          if (a.parentNode) a.parentNode.removeChild(a);
-        }, 800);
+        if (window.jspdf && typeof window.jspdf.jsPDF === "function" && navigator.share) {
+          const doc = buildJsPDFDoc(site);
+          const pdfBlob = doc.output("blob");
+          const pdfFile = new File(
+            [pdfBlob],
+            `${safeFileName(site.name, "Site")}_Statement.pdf`,
+            { type: "application/pdf" }
+          );
+
+          const canShareFiles =
+            typeof navigator.canShare === "function"
+              ? navigator.canShare({ files: [pdfFile] })
+              : true;
+
+          if (canShareFiles) {
+            await navigator.share({
+              files: [pdfFile],
+              title: `${site.name} — Site Statement`
+            });
+            return;
+          }
+        }
       } catch (err) {
-        // Fallback if jsPDF fails
+        if (err && err.name === "AbortError") {
+          return;
+        }
       }
 
       if (typeof window.print === "function") {
-        showReportToast("Opening Save as PDF / Print dialog...");
-        setTimeout(() => window.print(), 250);
+        showReportToast("Direct PDF share not supported here. Opening Save as PDF...");
+        window.print();
       } else {
-        showReportToast("PDF download triggered.");
+        showReportToast("PDF sharing is not supported in this browser or app wrapper.");
       }
-    }
-
-    // Corner Share Icon: Shares formatted statement or copies to clipboard automatically
-    async function shareReport() {
-      const site = getActiveSite();
-      if (!site) return alert("Add a site and enter data first.");
-      const text = buildSummaryText();
-
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: `${site.name} — Site Statement`,
-            text
-          });
-          return;
-        } catch {
-          // User dismissed or WebView blocked share sheet -> fall through to clipboard copy
-        }
-      }
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        try {
-          await navigator.clipboard.writeText(text);
-          showReportToast("Report statement copied! Paste in WhatsApp or Messages to share.");
-          return;
-        } catch {
-          // Fallback below
-        }
-      }
-
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
-      showReportToast("Report statement copied! Paste in WhatsApp or Messages to share.");
-    }
-
-    function exportWorkerPDF(filterWorker = null) {
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF();
-      doc.setFontSize(15);
-      doc.text(`${state.profile.firmName} — Worker Wage Report`, 14, 18);
-      doc.setFontSize(10);
-      doc.text(`Prepared by: ${state.profile.engineerName}${filterWorker ? " | Worker: " + filterWorker : ""}`, 14, 26);
-
-      const rows = [];
-      state.sites.forEach((s) => {
-        s.transactions
-          .filter((t) => t.type === "worker_wage" && (!filterWorker || t.worker === filterWorker))
-          .forEach((t) => rows.push([t.date, t.worker, s.name, t.party, fmtDocAmount(t.amount)]));
-      });
-
-      doc.autoTable({
-        startY: 34,
-        head: [["Date", "Worker", "Site", "Note", "Wage Amount"]],
-        body: rows.length ? rows : [["-", "No wage entries", "-", "-", fmtDocAmount(0)]]
-      });
-
-      const dataUri = doc.output("datauristring");
-      const a = document.createElement("a");
-      a.style.display = "none";
-      a.href = dataUri;
-      a.download = `Worker_Wage_Report${filterWorker ? "_" + safeFileName(filterWorker, "Worker") : ""}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        if (a.parentNode) a.parentNode.removeChild(a);
-      }, 800);
     }
 
     if (state.loggedIn) bootApp();
