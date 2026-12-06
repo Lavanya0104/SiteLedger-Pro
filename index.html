@@ -214,6 +214,19 @@
     .btn-rose { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4); }
     .btn-ghost { background: rgba(255, 255, 255, 0.06); color: var(--text-main); border: 1px solid var(--border); }
 
+    .icon-btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
     .table-wrap { overflow-x: auto; margin-top: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     th, td { padding: 10px 9px; text-align: left; border-bottom: 1px solid var(--border); }
@@ -226,15 +239,81 @@
     .b-due { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
     .b-paid { background: rgba(16, 185, 129, 0.16); color: #34d399; }
 
-    .preview-box {
-      background: #0b1222;
-      border: 1px dashed rgba(148, 163, 184, 0.35);
-      border-radius: 12px;
-      padding: 14px;
+    /* Clean Automatic PDF-Style Report Sheet */
+    .report-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      padding: 18px;
       margin-top: 12px;
-      font-size: 0.84rem;
-      line-height: 1.55;
-      white-space: pre-line;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .report-sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .report-sheet-header h2 {
+      font-size: 1.05rem;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+
+    .report-sheet-header p {
+      font-size: 0.78rem;
+      color: #475569;
+    }
+
+    .report-section-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #334155;
+      margin: 14px 0 6px 0;
+    }
+
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-bottom: 10px;
+    }
+
+    .report-table th {
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      padding: 8px 9px;
+      font-size: 0.73rem;
+    }
+
+    .report-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 9px;
+      color: #0f172a;
+    }
+
+    .report-table tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    .status-toast {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      font-size: 0.8rem;
+      font-weight: 600;
     }
 
     .bottom-nav {
@@ -289,6 +368,34 @@
     .mt-2 { margin-top: 10px; }
     .mt-3 { margin-top: 14px; }
     .flex-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    /* Print / Save as PDF clean styling */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+      .topbar, .bottom-nav, .banner, #tab-sites, #tab-workers, #tab-settings, #backupCard, .no-print {
+        display: none !important;
+      }
+      .container {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      #tab-reports, #reportCard {
+        display: block !important;
+        background: #ffffff !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .report-sheet {
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -538,21 +645,40 @@
         </div>
       </section>
 
-      <!-- TAB 3: REPORTS & BACKUP -->
+      <!-- TAB 3: REPORTS (TABLE-FORMAT PDF SHEET WITH CORNER DOWNLOAD & SHARE ICONS) -->
       <section id="tab-reports" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-title"><span>In-App Preview, PDF & Share</span></div>
-          <div class="flex-row">
-            <button class="btn btn-emerald" onclick="exportHomeownerPDF()">Download Homeowner PDF</button>
-            <button class="btn btn-cyan" onclick="exportWorkerPDF()">Download Worker Report PDF</button>
-            <button class="btn btn-amber" onclick="shareSummaryText()">Share Quick Summary</button>
-            <button type="button" class="btn btn-ghost" onclick="exportCSV()">Download CSV</button>
+        <div id="reportCard" class="card">
+          <div class="card-title no-print">
+            <span>Site Statement Report</span>
+            <div class="flex-row">
+              <button type="button" class="icon-btn btn-emerald" title="Download / Save PDF" onclick="downloadReportPDF()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>Download</span>
+              </button>
+              <button type="button" class="icon-btn btn-amber" title="Share Report" onclick="shareReport()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="18" cy="5" r="3"/>
+                  <circle cx="6" cy="12" r="3"/>
+                  <circle cx="18" cy="19" r="3"/>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                </svg>
+                <span>Share</span>
+              </button>
+            </div>
           </div>
-          <p class="stat-sub mt-2">No external reader app is needed to read the preview below; PDF opens directly in most phone viewers.</p>
-          <div id="statementPreview" class="preview-box"></div>
+
+          <div id="reportToast" class="status-toast hidden no-print"></div>
+
+          <!-- Automatic Table-Format Report Document -->
+          <div id="reportSheet" class="report-sheet"></div>
         </div>
 
-        <div class="card">
+        <div id="backupCard" class="card no-print">
           <div class="card-title"><span>Weekly & Monthly Backup Manager</span></div>
           <div class="form-grid">
             <div>
@@ -663,7 +789,7 @@
       return "₹" + Number(num || 0).toLocaleString("en-IN");
     }
 
-    function fmtCSVAmount(num) {
+    function fmtDocAmount(num) {
       return "Rs. " + Number(num || 0).toLocaleString("en-IN");
     }
 
@@ -672,26 +798,27 @@
       return cleaned || fallback;
     }
 
-    function triggerDownload(content, filename, mimeType) {
+    function showReportToast(msg) {
+      const el = document.getElementById("reportToast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+
+    function triggerDataUriDownload(content, filename, mimeType) {
       try {
-        const blob = new Blob([content], { type: mimeType });
-        if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === "function") {
-          window.navigator.msSaveOrOpenBlob(blob, filename);
-          return;
-        }
-        const url = URL.createObjectURL(blob);
+        const dataUri = `data:${mimeType},${encodeURIComponent(content)}`;
         const a = document.createElement("a");
         a.style.display = "none";
-        a.href = url;
+        a.href = dataUri;
         a.download = filename;
         document.body.appendChild(a);
         a.click();
         setTimeout(() => {
           if (a.parentNode) a.parentNode.removeChild(a);
-          URL.revokeObjectURL(url);
-        }, 1200);
+        }, 800);
       } catch (err) {
-        alert("Download could not start in this browser: " + err.message);
+        alert("Download error: " + err.message);
       }
     }
 
@@ -791,7 +918,7 @@
 
     function downloadBackupSnapshot() {
       const filename = `siteledger_${state.backupCycle}_backup_${new Date().toISOString().slice(0, 10)}.json`;
-      triggerDownload(JSON.stringify(state, null, 2), filename, "application/json");
+      triggerDataUriDownload(JSON.stringify(state, null, 2), filename, "application/json;charset=utf-8");
       markBackupDone();
     }
 
@@ -966,7 +1093,7 @@
       if (input === null) return;
       const payAmt = Number(input);
       if (!payAmt || payAmt <= 0 || payAmt > due) {
-        alert(`Enter an amount between Rs. 1 and ${fmtCSVAmount(due)}.`);
+        alert(`Enter an amount between Rs. 1 and ${fmtDocAmount(due)}.`);
         return;
       }
 
@@ -1072,18 +1199,141 @@
       site.transactions.filter((t) => t.type !== "homeowner_in").forEach((t) => {
         sectorTotals[t.sector] = (sectorTotals[t.sector] || 0) + t.amount;
       });
-      const sectorLines = Object.entries(sectorTotals).map(([k, v]) => `• ${k}: ${fmtINR(v)}`).join("\n") || "• None yet";
+      const sectorLines = Object.entries(sectorTotals).map(([k, v]) => `• ${k}: ${fmtDocAmount(v)}`).join("\n") || "• None yet";
 
       return [
         `${state.profile.firmName} — Statement (${site.name})`,
         `Engineer: ${state.profile.engineerName}`,
-        `Agreed Value: ${fmtINR(site.contractValue)}`,
-        `Received from Homeowner: ${fmtINR(received)}`,
-        `Homeowner Balance Due: ${fmtINR(homeownerBalanceDue)}`,
-        `Total Spent: ${fmtINR(spent)} | Remaining Cash: ${fmtINR(remainingCash)}`,
-        `Unpaid Dealer Balance: ${fmtINR(unpaidDealerDue)}`,
+        `Agreed Value: ${fmtDocAmount(site.contractValue)}`,
+        `Received from Homeowner: ${fmtDocAmount(received)}`,
+        `Homeowner Balance Due: ${fmtDocAmount(homeownerBalanceDue)}`,
+        `Total Spent: ${fmtDocAmount(spent)} | Remaining Cash: ${fmtDocAmount(remainingCash)}`,
+        `Unpaid Dealer Balance: ${fmtDocAmount(unpaidDealerDue)}`,
         `Sector Breakdown:\n${sectorLines}`
       ].join("\n");
+    }
+
+    function renderReportSheet() {
+      const sheet = document.getElementById("reportSheet");
+      const site = getActiveSite();
+      if (!site) {
+        sheet.innerHTML = `<p style="color:#475569; text-align:center; padding:24px 8px;">No active site selected yet. Add a site in the <strong>Sites</strong> tab to view its table report.</p>`;
+        return;
+      }
+
+      const received = site.transactions.filter((t) => t.type === "homeowner_in").reduce((a, b) => a + b.amount, 0);
+      const spent = site.transactions.filter((t) => t.type !== "homeowner_in").reduce((a, b) => a + b.amount, 0);
+      const homeownerBalanceDue = Math.max(0, site.contractValue - received);
+      const remainingCash = received - spent;
+      const totalDealerBills = site.dealerBills.reduce((a, b) => a + b.totalBill, 0);
+      const paidDealerBills = site.dealerBills.reduce((a, b) => a + b.paidAmount, 0);
+      const unpaidDealerDue = Math.max(0, totalDealerBills - paidDealerBills);
+
+      const sectorTotals = {};
+      site.transactions.filter((t) => t.type !== "homeowner_in").forEach((t) => {
+        sectorTotals[t.sector] = (sectorTotals[t.sector] || 0) + t.amount;
+      });
+      const sectorRows = Object.entries(sectorTotals);
+
+      sheet.innerHTML = `
+        <div class="report-sheet-header">
+          <div>
+            <h2>${state.profile.firmName} — Site Statement</h2>
+            <p>Site: <strong>${site.name}</strong> • Engineer: ${state.profile.engineerName}</p>
+          </div>
+          <p>Date: ${new Date().toISOString().slice(0, 10)}</p>
+        </div>
+
+        <div class="report-section-label">1. Financial Summary</div>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Homeowner Agreed Value</td><td><strong>${fmtDocAmount(site.contractValue)}</strong></td></tr>
+            <tr><td>Received from Homeowner</td><td><strong>${fmtDocAmount(received)}</strong></td></tr>
+            <tr><td>Homeowner Balance Due</td><td><strong>${fmtDocAmount(homeownerBalanceDue)}</strong></td></tr>
+            <tr><td>Total Cash Spent</td><td><strong>${fmtDocAmount(spent)}</strong></td></tr>
+            <tr><td>Remaining Cash in Hand</td><td><strong>${fmtDocAmount(remainingCash)}</strong></td></tr>
+            <tr><td>Unpaid Dealer Balance</td><td><strong>${fmtDocAmount(unpaidDealerDue)}</strong></td></tr>
+          </tbody>
+        </table>
+
+        <div class="report-section-label">2. Sector-Wise Spend Breakdown</div>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Sector</th>
+              <th>Total Spent</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sectorRows.length
+              ? sectorRows.map(([sec, amt]) => `<tr><td>${sec}</td><td><strong>${fmtDocAmount(amt)}</strong></td></tr>`).join("")
+              : `<tr><td colspan="2">No sector expenses recorded yet.</td></tr>`}
+          </tbody>
+        </table>
+
+        <div class="report-section-label">3. Dealer Bills & Dues</div>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Dealer & Sector</th>
+              <th>Total Bill</th>
+              <th>Paid</th>
+              <th>Balance Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${site.dealerBills.length
+              ? site.dealerBills
+                  .map((b) => {
+                    const due = Math.max(0, b.totalBill - b.paidAmount);
+                    return `<tr>
+                      <td>${b.date}</td>
+                      <td>${b.dealerName} (${b.sector})</td>
+                      <td>${fmtDocAmount(b.totalBill)}</td>
+                      <td>${fmtDocAmount(b.paidAmount)}</td>
+                      <td><strong>${fmtDocAmount(due)}</strong></td>
+                    </tr>`;
+                  })
+                  .join("")
+              : `<tr><td colspan="5">No dealer bills recorded yet.</td></tr>`}
+          </tbody>
+        </table>
+
+        <div class="report-section-label">4. Complete Ledger Entries</div>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Sector / Worker</th>
+              <th>Details</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${site.transactions.length
+              ? site.transactions
+                  .map((t) => {
+                    const label = t.type === "worker_wage" ? `${t.worker} (${t.sector})` : t.sector;
+                    const sign = t.type === "homeowner_in" ? "+ " : "- ";
+                    return `<tr>
+                      <td>${t.date}</td>
+                      <td>${label}</td>
+                      <td>${t.party}</td>
+                      <td><strong>${sign}${fmtDocAmount(t.amount)}</strong></td>
+                    </tr>`;
+                  })
+                  .join("")
+              : `<tr><td colspan="4">No ledger entries recorded yet.</td></tr>`}
+          </tbody>
+        </table>
+      `;
     }
 
     function renderAll() {
@@ -1228,26 +1478,11 @@
             .join("")
         : `<tr><td colspan="4" class="stat-sub">No worker wage entries recorded yet.</td></tr>`;
 
-      document.getElementById("statementPreview").textContent = buildSummaryText();
+      renderReportSheet();
       populateSettingsForm();
     }
 
-    async function shareSummaryText() {
-      const text = buildSummaryText();
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: "Site Statement", text });
-          return;
-        } catch {
-          // Fallback to PDF download
-        }
-      }
-      exportHomeownerPDF();
-    }
-
-    function exportHomeownerPDF() {
-      const site = getActiveSite();
-      if (!site) return alert("Add a site and enter data first.");
+    function buildJsPDFDoc(site) {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
       const received = site.transactions.filter((t) => t.type === "homeowner_in").reduce((a, b) => a + b.amount, 0);
@@ -1257,26 +1492,94 @@
       const unpaidDealerDue = site.dealerBills.reduce((a, b) => a + Math.max(0, b.totalBill - b.paidAmount), 0);
 
       doc.setFontSize(15);
-      doc.text(`${state.profile.firmName} — Homeowner Statement`, 14, 18);
+      doc.text(`${state.profile.firmName} — Site Statement`, 14, 18);
       doc.setFontSize(10);
       doc.text(`Site: ${site.name} | Engineer: ${state.profile.engineerName}`, 14, 26);
-      doc.text(`Agreed Value: ${fmtCSVAmount(site.contractValue)} | Received: ${fmtCSVAmount(received)} | Owner Balance Due: ${fmtCSVAmount(balanceDue)}`, 14, 33);
-      doc.text(`Cash Utilized: ${fmtCSVAmount(spent)} | Remaining Cash: ${fmtCSVAmount(remaining)} | Unpaid Dealer Dues: ${fmtCSVAmount(unpaidDealerDue)}`, 14, 40);
+      doc.text(`Agreed Value: ${fmtDocAmount(site.contractValue)} | Received: ${fmtDocAmount(received)} | Owner Due: ${fmtDocAmount(balanceDue)}`, 14, 33);
+      doc.text(`Cash Spent: ${fmtDocAmount(spent)} | Remaining Cash: ${fmtDocAmount(remaining)} | Unpaid Dealer Due: ${fmtDocAmount(unpaidDealerDue)}`, 14, 40);
 
       doc.autoTable({
         startY: 48,
-        head: [["Date", "Sector", "Details", "Amount"]],
+        head: [["Date", "Sector / Worker", "Details", "Amount"]],
         body: site.transactions.length
           ? site.transactions.map((t) => [
               t.date,
-              t.sector,
+              t.type === "worker_wage" ? `${t.worker} (${t.sector})` : t.sector,
               t.party,
-              (t.type === "homeowner_in" ? "+ " : "- ") + fmtCSVAmount(t.amount)
+              (t.type === "homeowner_in" ? "+ " : "- ") + fmtDocAmount(t.amount)
             ])
-          : [["-", "No entries", "-", fmtCSVAmount(0)]]
+          : [["-", "No entries", "-", fmtDocAmount(0)]]
       });
 
-      doc.save(`${safeFileName(site.name, "Site")}_Homeowner_Statement.pdf`);
+      return doc;
+    }
+
+    // Corner Download Icon: Uses Data URI + Native Print/Save-as-PDF (avoids 411 B blob issue)
+    function downloadReportPDF() {
+      const site = getActiveSite();
+      if (!site) return alert("Add a site and enter data first.");
+
+      try {
+        const doc = buildJsPDFDoc(site);
+        const dataUri = doc.output("datauristring");
+        const a = document.createElement("a");
+        a.style.display = "none";
+        a.href = dataUri;
+        a.download = `${safeFileName(site.name, "Site")}_Statement.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          if (a.parentNode) a.parentNode.removeChild(a);
+        }, 800);
+      } catch (err) {
+        // Fallback if jsPDF fails
+      }
+
+      if (typeof window.print === "function") {
+        showReportToast("Opening Save as PDF / Print dialog...");
+        setTimeout(() => window.print(), 250);
+      } else {
+        showReportToast("PDF download triggered.");
+      }
+    }
+
+    // Corner Share Icon: Shares formatted statement or copies to clipboard automatically
+    async function shareReport() {
+      const site = getActiveSite();
+      if (!site) return alert("Add a site and enter data first.");
+      const text = buildSummaryText();
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `${site.name} — Site Statement`,
+            text
+          });
+          return;
+        } catch {
+          // User dismissed or WebView blocked share sheet -> fall through to clipboard copy
+        }
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showReportToast("Report statement copied! Paste in WhatsApp or Messages to share.");
+          return;
+        } catch {
+          // Fallback below
+        }
+      }
+
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showReportToast("Report statement copied! Paste in WhatsApp or Messages to share.");
     }
 
     function exportWorkerPDF(filterWorker = null) {
@@ -1291,41 +1594,25 @@
       state.sites.forEach((s) => {
         s.transactions
           .filter((t) => t.type === "worker_wage" && (!filterWorker || t.worker === filterWorker))
-          .forEach((t) => rows.push([t.date, t.worker, s.name, t.party, fmtCSVAmount(t.amount)]));
+          .forEach((t) => rows.push([t.date, t.worker, s.name, t.party, fmtDocAmount(t.amount)]));
       });
 
       doc.autoTable({
         startY: 34,
         head: [["Date", "Worker", "Site", "Note", "Wage Amount"]],
-        body: rows.length ? rows : [["-", "No wage entries", "-", "-", fmtCSVAmount(0)]]
+        body: rows.length ? rows : [["-", "No wage entries", "-", "-", fmtDocAmount(0)]]
       });
 
-      doc.save(`Worker_Wage_Report${filterWorker ? "_" + safeFileName(filterWorker, "Worker") : ""}.pdf`);
-    }
-
-    function exportCSV() {
-      const site = getActiveSite();
-      if (!site) return alert("Add a site and enter data first.");
-      const lines = [["Record Kind", "Date", "Site", "Dealer/Worker/Sector", "Total/Note", "Paid/Amount", "Unpaid Balance"]];
-      site.dealerBills.forEach((b) => {
-        const due = Math.max(0, b.totalBill - b.paidAmount);
-        lines.push([
-          "Dealer Bill",
-          b.date,
-          site.name,
-          `${b.dealerName} (${b.sector})`,
-          fmtCSVAmount(b.totalBill),
-          fmtCSVAmount(b.paidAmount),
-          fmtCSVAmount(due)
-        ]);
-      });
-      site.transactions.forEach((t) => {
-        const signedAmt = (t.type === "homeowner_in" ? "+ " : "- ") + fmtCSVAmount(t.amount);
-        lines.push(["Ledger Entry", t.date, site.name, t.worker || t.sector, t.party, signedAmt, ""]);
-      });
-      const csvBody = lines.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-      const csvWithBom = "\uFEFF" + csvBody;
-      triggerDownload(csvWithBom, `${safeFileName(site.name, "Site")}_ledger_and_dealers.csv`, "text/csv;charset=utf-8;");
+      const dataUri = doc.output("datauristring");
+      const a = document.createElement("a");
+      a.style.display = "none";
+      a.href = dataUri;
+      a.download = `Worker_Wage_Report${filterWorker ? "_" + safeFileName(filterWorker, "Worker") : ""}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        if (a.parentNode) a.parentNode.removeChild(a);
+      }, 800);
     }
 
     if (state.loggedIn) bootApp();
